@@ -281,6 +281,19 @@ def _rows_for_run(rows: list[AlignedQuestion], sample: int | None, start_index: 
     return sliced_rows[:sample]
 
 
+def _validate_written_csv(path: Path) -> None:
+    if not path.exists() or path.stat().st_size == 0:
+        raise RuntimeError(f"Temporary output is empty: {path}")
+
+    with path.open("r", encoding="utf-8", newline="") as in_file:
+        reader = csv.DictReader(in_file)
+        if reader.fieldnames != SCHEMA_COLUMNS:
+            raise RuntimeError(
+                "Temporary output has invalid CSV header: "
+                f"expected {SCHEMA_COLUMNS}, got {reader.fieldnames}"
+            )
+
+
 def run(config: RuntimeConfig) -> int:
     start_time = time.time()
     _log("Starting evaluation run")
@@ -306,8 +319,9 @@ def run(config: RuntimeConfig) -> int:
     _log("Loaded prompt files")
 
     config.output_csv.parent.mkdir(parents=True, exist_ok=True)
-    _log(f"Writing output to {config.output_csv}")
-    with config.output_csv.open("w", encoding="utf-8", newline="") as out_file:
+    temp_output_csv = config.output_csv.with_suffix(config.output_csv.suffix + ".tmp")
+    _log(f"Writing output to temporary file {temp_output_csv}")
+    with temp_output_csv.open("w", encoding="utf-8", newline="") as out_file:
         writer = csv.DictWriter(out_file, fieldnames=SCHEMA_COLUMNS)
         writer.writeheader()
         _log("CSV header written")
@@ -353,6 +367,10 @@ def run(config: RuntimeConfig) -> int:
 
             if idx % 25 == 0 or idx == len(run_rows):
                 _log(f"Progress {idx}/{len(run_rows)}")
+
+    _validate_written_csv(temp_output_csv)
+    temp_output_csv.replace(config.output_csv)
+    _log(f"Replaced {config.output_csv} with completed output")
 
     elapsed = time.time() - start_time
     _log(f"Completed in {elapsed:.2f}s")

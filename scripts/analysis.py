@@ -54,8 +54,9 @@ def _fidelity_naturalness_crosstab(df: pd.DataFrame) -> pd.DataFrame:
     return table.reindex(index=range(1, 6), columns=range(1, 6), fill_value=0)
 
 
-def _print_section(title: str) -> None:
-    print(f"\n=== {title} ===")
+def _append_section(lines: list[str], title: str) -> None:
+    lines.append("")
+    lines.append(f"=== {title} ===")
 
 
 def main() -> int:
@@ -76,36 +77,49 @@ def main() -> int:
         default=None,
         help="Optional CSV path to export all non-clean rows",
     )
+    parser.add_argument(
+        "--output-txt",
+        default="results/analysis.txt",
+        help="Path to save analysis report text",
+    )
     args = parser.parse_args()
 
     results_path = Path(args.results)
     if not results_path.exists():
         raise ValueError(f"Results file not found: {results_path}")
+    if results_path.stat().st_size == 0:
+        raise ValueError(
+            f"Results file is empty: {results_path}. Re-run run_eval.py and wait for completion."
+        )
 
     df = pd.read_csv(results_path)
     _validate_columns(df)
 
-    _print_section("Severity Distribution (Headline)")
+    report_lines: list[str] = []
+    report_lines.append(f"results_file: {results_path}")
+    report_lines.append(f"rows: {len(df)}")
+
+    _append_section(report_lines, "Severity Distribution (Headline)")
     counts, percentages = _severity_distribution(df)
     summary = pd.DataFrame({"count": counts, "percent": percentages.round(2)})
-    print(summary.to_string())
+    report_lines.append(summary.to_string())
 
-    _print_section("Health Metrics")
+    _append_section(report_lines, "Health Metrics")
     critical_major_rate = df["severity"].isin(["critical", "major"]).mean()
     mean_overall = df["overall_score"].mean()
     fluent_but_wrong = ((df["meaning_fidelity"] <= 2) & (df["naturalness"] >= 4)).sum()
-    print(f"rows: {len(df)}")
-    print(f"critical/major rate: {critical_major_rate:.1%}")
-    print(f"mean overall_score: {mean_overall:.2f}")
-    print(f"fluent-but-wrong count (meaning<=2 & naturalness>=4): {fluent_but_wrong}")
+    report_lines.append(f"rows: {len(df)}")
+    report_lines.append(f"critical/major rate: {critical_major_rate:.1%}")
+    report_lines.append(f"mean overall_score: {mean_overall:.2f}")
+    report_lines.append(f"fluent-but-wrong count (meaning<=2 & naturalness>=4): {fluent_but_wrong}")
 
-    _print_section("Meaning vs Naturalness Crosstab")
-    print(_fidelity_naturalness_crosstab(df).to_string())
+    _append_section(report_lines, "Meaning vs Naturalness Crosstab")
+    report_lines.append(_fidelity_naturalness_crosstab(df).to_string())
 
-    _print_section("Worst Non-Clean Rows")
+    _append_section(report_lines, "Worst Non-Clean Rows")
     review = _build_review_rows(df)
     if review.empty:
-        print("No non-clean rows (severity != none).")
+        report_lines.append("No non-clean rows (severity != none).")
     else:
         review_columns = [
             "row_id",
@@ -117,12 +131,18 @@ def main() -> int:
             "notes",
         ]
         top_k = review.head(max(args.top_k, 0))
-        print(top_k[review_columns].to_string(index=False))
+        report_lines.append(top_k[review_columns].to_string(index=False))
         if args.export_review:
             export_path = Path(args.export_review)
             export_path.parent.mkdir(parents=True, exist_ok=True)
             review.to_csv(export_path, index=False)
-            print(f"\nExported full non-clean review set: {export_path}")
+            report_lines.append("")
+            report_lines.append(f"Exported full non-clean review set: {export_path}")
+
+    output_txt_path = Path(args.output_txt)
+    output_txt_path.parent.mkdir(parents=True, exist_ok=True)
+    output_txt_path.write_text("\n".join(report_lines) + "\n", encoding="utf-8")
+    print(f"Wrote analysis report: {output_txt_path}")
 
     return 0
 
@@ -130,6 +150,12 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except pd.errors.EmptyDataError:
+        print(
+            "ERROR: results CSV is empty. Re-run run_eval.py and ensure it completes before analysis.",
+            file=sys.stderr,
+        )
+        raise SystemExit(1)
     except (ValueError, pd.errors.ParserError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         raise SystemExit(1)

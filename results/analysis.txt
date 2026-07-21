@@ -1,0 +1,32 @@
+results_file: results/results.csv
+rows: 20
+
+=== Severity Distribution (Headline) ===
+          count  percent
+severity                
+critical      0      0.0
+major         0      0.0
+minor         4     20.0
+none         16     80.0
+
+=== Health Metrics ===
+rows: 20
+critical/major rate: 0.0%
+mean overall_score: 4.70
+fluent-but-wrong count (meaning<=2 & naturalness>=4): 0
+
+=== Meaning vs Naturalness Crosstab ===
+naturalness       1  2  3  4   5
+meaning_fidelity                
+1                 0  0  0  0   0
+2                 0  0  0  0   0
+3                 0  0  0  2   0
+4                 0  0  0  0   2
+5                 0  0  0  0  16
+
+=== Worst Non-Clean Rows ===
+ row_id  meaning_fidelity  naturalness severity                                                                                                    original_english                                                                                             llm_translated_english                                                                                                                                                                                                                                                                                                                                                                                                                                     notes
+      0                 3            4    minor                                                                 How many points did the Panthers defense surrender?                                                                   At what score did the Panthers' defense give up?                                                      The candidate translation changes 'How many points' to 'At what score' and 'surrender' to 'give up'. While 'give up' is a natural idiom for surrendering points in sports, 'At what score' changes the specific meaning of asking for a point total (how many points) to asking about the final score or the score at a specific moment, altering a specific detail of the question.
+     17                 3            4    minor                                                              What was the final score of the AFC Championship Game?                                                                   What is the score of the AFC championship match? The gold reference asks about the past tense final score ("What was the final score"), whereas the candidate translation asks about the present tense score ("What is the score"). Additionally, "game" is translated as "match". This alters a secondary detail (past vs. present tense of the score), leading to a minor meaning fidelity penalty. The naturalness is quite good, though slightly less accurate due to the tense shift.
+      6                 4            5    minor                                                                                      Who led the Panthers in sacks?                                                                               Who is the Panthers' leader in sacks                                                                                                                                                                                              The candidate translation changes the tense from past ('led') to present ('is'), but effectively preserves the core question about the sack leader for the Panthers. The naturalness is high, fitting standard English sports phrasing well.
+     18                 4            5    minor How much time remained on the clock when the Broncos made the interception that clinched the AFC Championship Game? How much time remained when the Broncos made the interception that brought the AFC Championship to its conclusion?                                                                                                                                The candidate translation captures the core meaning well, but changes 'clinched the AFC Championship Game' to 'brought the AFC Championship to its conclusion', which is a slight shift in nuance and slightly less precise than the reference. The naturalness is high, grammatically correct and fluent.
