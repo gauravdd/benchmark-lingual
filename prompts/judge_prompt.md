@@ -31,11 +31,11 @@ Behavior requirements:
 
 Output contract:
 - Return strict JSON only with keys:
+  - notes
   - meaning_fidelity
   - naturalness
   - overall_score
   - severity
-  - notes
 - No markdown fences.
 - No extra keys.
 - No surrounding prose.

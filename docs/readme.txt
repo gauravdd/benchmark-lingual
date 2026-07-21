@@ -25,7 +25,8 @@ python3 scripts/analysis.py --results results/results.csv --top-k 20
 
 Single command workflow
 
-python3 scripts/run_eval.py --sample 40 --request-delay 1.5 --max-retries 8 && python3 scripts/analysis.py --results results/results.csv --top-k 20
+python3 scripts/run_eval.py --sample 20 --request-delay 8 --max-retries 8 && python3 scripts/analysis.py --results results/results.csv --top-k 20
+
 
 
 Dataset source
